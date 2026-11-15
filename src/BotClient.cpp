@@ -38,7 +38,15 @@ void BotClient::InitDatabase()
                       "SourceID INTEGER PRIMARY KEY AUTOINCREMENT,"
                       "GuildID TEXT NOT NULL,"
                       "SourceName TEXT NOT NULL,"
-                      "Url TEXT NOT NULL);";
+                      "Url TEXT NOT NULL);"
+                      "CREATE TABLE IF NOT EXISTS PatreonRoles("
+                      "GuildID TEXT NOT NULL,"
+                      "RoleID TEXT NOT NULL,"
+                      "PRIMARY KEY (GuildID, RoleID));"
+                      "CREATE TABLE IF NOT EXISTS PastPatreonSubs("
+                      "GuildID TEXT NOT NULL,"
+                      "UserID TEXT NOT NULL,"
+                      "PRIMARY KEY (GuildID, UserID));";
 
     char* errMsg = nullptr;
     if (sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg) != SQLITE_OK) {
@@ -50,6 +58,9 @@ void BotClient::InitDatabase()
     addColumnIfNotExists("ServerConfig", "IssueChannelID", "TEXT");
     addColumnIfNotExists("ServerConfig", "FaqChannelID", "TEXT");
     addColumnIfNotExists("ServerConfig", "IssueResponseChannelID", "TEXT");
+    addColumnIfNotExists("ServerConfig", "PatreonWelcomeChannelID", "TEXT");
+    addColumnIfNotExists("ServerConfig", "PatreonWelcomeMessage", "TEXT");
+    addColumnIfNotExists("ServerConfig", "PatreonResubMessage", "TEXT");
 }
 
 

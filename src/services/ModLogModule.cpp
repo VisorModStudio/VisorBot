@@ -88,6 +88,11 @@ void ModLogModule::registerHandlers() {
         onMessageEdit(event);
     });
 
+    bot.on_user_update([this](const dpp::user_update_t& event)
+    {
+        onNicknameUpdate(event);
+    });
+
 
 
 
@@ -861,4 +866,9 @@ void ModLogModule::onMessageEdit(const dpp::message_update_t& event)
 
         it->second.second = after_content;
     }
+}
+
+void ModLogModule::onNicknameUpdate(const dpp::user_update_t& event)
+{
+    //TODO
 }

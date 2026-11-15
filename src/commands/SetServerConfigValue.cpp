@@ -21,6 +21,7 @@ void SetServerConfigValue::execute(const dpp::slashcommand_t& event)
 
     dpp::snowflake channel_snowflake = 0;
     dpp::snowflake role_snowflake = 0;
+    dpp::snowflake user_snowflake = 0;
     std::string text_value = "";
 
 
@@ -32,6 +33,11 @@ void SetServerConfigValue::execute(const dpp::slashcommand_t& event)
     auto role_param = event.get_parameter("role_value");
     if (auto* id = std::get_if<dpp::snowflake>(&role_param)) {
         role_snowflake = *id;
+    }
+
+    auto user_param = event.get_parameter("user_value");
+    if (auto* id = std::get_if<dpp::snowflake>(&user_param)) {
+        user_snowflake = *id;
     }
 
     auto text_param = event.get_parameter("text_value");
@@ -49,6 +55,72 @@ void SetServerConfigValue::execute(const dpp::slashcommand_t& event)
     else if (entry_type == "Faq_Channel") targetColumn = "FaqChannelID";
     else if (entry_type == "IssueRspns_Channel") targetColumn = "IssueResponseChannelID";
     else if (entry_type == "BotAccess_Role") targetColumn = "BotAccessRole";
+    else if (entry_type == "Patreon_Welcome_Channel") targetColumn = "PatreonWelcomeChannelID";
+
+    BotClient& client = static_cast<BotClient&>(bot);
+    sqlite3* db = client.getDB();
+
+    if (entry_type == "Patreon_Role")
+    {
+        if (role_snowflake == 0) {
+            event.reply(dpp::message("Please provide a role!").set_flags(dpp::m_ephemeral));
+            return;
+        }
+
+        std::string query = "INSERT OR IGNORE INTO PatreonRoles (GuildID, RoleID) VALUES (?, ?);";
+        sqlite3_stmt* stmt = nullptr;
+        std::string role_id = std::to_string(role_snowflake);
+
+        if (sqlite3_prepare_v2(db, query.c_str(), -1, &stmt, nullptr) == SQLITE_OK)
+        {
+            sqlite3_bind_text(stmt, 1, GuildID.c_str(), -1, SQLITE_STATIC);
+            sqlite3_bind_text(stmt, 2, role_id.c_str(), -1, SQLITE_STATIC);
+
+            if (sqlite3_step(stmt) == SQLITE_DONE) {
+                event.reply(dpp::message(entry_type + " was successfully set to <@&" + role_id + ">").set_flags(dpp::m_ephemeral));
+            } else {
+                event.reply(dpp::message("Error while saving in DB").set_flags(dpp::m_ephemeral));
+            }
+        }
+        else
+        {
+            event.reply(dpp::message("Internal DB error").set_flags(dpp::m_ephemeral));
+        }
+
+        sqlite3_finalize(stmt);
+        return;
+    }
+
+    if (entry_type == "Past_Patreon_Sub")
+    {
+        if (user_snowflake == 0) {
+            event.reply(dpp::message("Please provide a user!").set_flags(dpp::m_ephemeral));
+            return;
+        }
+
+        std::string query = "INSERT OR IGNORE INTO PastPatreonSubs (GuildID, UserID) VALUES (?, ?);";
+        sqlite3_stmt* stmt = nullptr;
+        std::string user_id = std::to_string(user_snowflake);
+
+        if (sqlite3_prepare_v2(db, query.c_str(), -1, &stmt, nullptr) == SQLITE_OK)
+        {
+            sqlite3_bind_text(stmt, 1, GuildID.c_str(), -1, SQLITE_STATIC);
+            sqlite3_bind_text(stmt, 2, user_id.c_str(), -1, SQLITE_STATIC);
+
+            if (sqlite3_step(stmt) == SQLITE_DONE) {
+                event.reply(dpp::message(entry_type + " was successfully set to <@" + user_id + ">").set_flags(dpp::m_ephemeral));
+            } else {
+                event.reply(dpp::message("Error while saving in DB").set_flags(dpp::m_ephemeral));
+            }
+        }
+        else
+        {
+            event.reply(dpp::message("Internal DB error").set_flags(dpp::m_ephemeral));
+        }
+
+        sqlite3_finalize(stmt);
+        return;
+    }
 
 
     if (targetColumn.empty()) {
@@ -85,9 +157,6 @@ void SetServerConfigValue::execute(const dpp::slashcommand_t& event)
         replyMsg = entry_type + " was successfully set to `" + text_value + "`";
     }
 
-
-    BotClient& client = static_cast<BotClient&>(bot);
-    sqlite3* db = client.getDB();
 
     std::string query = "INSERT INTO ServerConfig (GuildID, " + targetColumn + ") VALUES (?, ?) "
                         "ON CONFLICT(GuildID) DO UPDATE SET " + targetColumn + " = excluded." + targetColumn + ";";

@@ -84,6 +84,8 @@ class ModLogModule : public EventModule {
 
     void onThreadCreate(const dpp::thread_create_t& event);
 
+    void onNicknameUpdate(const dpp::user_update_t& event);
+
     std::unordered_map<dpp::snowflake, std::map<dpp::snowflake, dpp::emoji>> emoji_cache;
     std::unordered_map<dpp::snowflake, std::pair<dpp::snowflake, std::string>> message_cache;
 

@@ -23,6 +23,8 @@ add_executable(VisorBot src/main.cpp
         src/services/GeminiClient.h
         src/commands/SetServerConfigValue.cpp
         src/commands/SetServerConfigValue.h
+        src/commands/SetPatreonMessage.cpp
+        src/commands/SetPatreonMessage.h
         src/services/KnowledgeCache.cpp
         src/services/KnowledgeCache.h
         src/commands/SetKnowledgeSource.cpp
@@ -41,6 +43,8 @@ add_executable(VisorBot src/main.cpp
         src/services/GameLogHelper.h
         src/commands/GameLogHelperCommand.cpp
         src/commands/GameLogHelperCommand.h
+        src/services/PatreonMessager.cpp
+        src/services/PatreonMessager.h
 )
 
 target_include_directories(VisorBot PRIVATE

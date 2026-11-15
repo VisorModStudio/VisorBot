@@ -10,9 +10,11 @@
 #include "../commands/PingCommand.h"
 #include "../commands/SetServerConfigValue.h"
 #include "../commands/SetKnowledgeSource.h"
+#include "../commands/SetPatreonMessage.h"
 #include "../services/GeminiClient.h"
 #include "../services/KnowledgeCache.h"
 #include "../services/ScamMessageScan.h"
+#include "../services/PatreonMessager.h"
 #include "commands/GameLogHelperCommand.h"
 
 
@@ -32,6 +34,9 @@ int main()
     ModLogModule modLog(bot, bot.getDB(), gemini, bot.knowledgeCache, scamMessageScan);
     modLog.registerHandlers();
 
+    PatreonMessager patreonMessager(bot, bot.getDB());
+    patreonMessager.registerHandlers();
+
     DB db(bot.getDB());
 
 
@@ -45,6 +50,10 @@ int main()
     auto set_channel = std::make_unique<SetServerConfigValue>(bot);
     std::string set_channel_name = set_channel->getName();
     commands[set_channel_name] = std::move(set_channel);
+
+    auto set_patreon_message = std::make_unique<SetPatreonMessage>(bot);
+    std::string set_patreon_message_name = set_patreon_message->getName();
+    commands[set_patreon_message_name] = std::move(set_patreon_message);
 
     auto set_knowledge_source = std::make_unique<SetKnowledgeSource>(bot, bot.knowledgeCache);
     std::string set_knowledge_source_name = set_knowledge_source->getName();
@@ -113,6 +122,9 @@ int main()
                         .add_choice(dpp::command_option_choice("FaqChannel", "Faq_Channel"))
                         .add_choice(dpp::command_option_choice("IssueResponseChannel", "IssueRspns_Channel"))
                         .add_choice(dpp::command_option_choice("BotAccessRole", "BotAccess_Role"))
+                        .add_choice(dpp::command_option_choice("PatreonWelcomeChannel", "Patreon_Welcome_Channel"))
+                        .add_choice(dpp::command_option_choice("PatreonRole", "Patreon_Role"))
+                        .add_choice(dpp::command_option_choice("PastPatreonSub", "Past_Patreon_Sub"))
 
                 );
 
@@ -128,6 +140,9 @@ int main()
                     ).add_option(
                         dpp::command_option(dpp::co_role, "role_value", "Role which the entry should be set to")
 
+                    ).add_option(
+                        dpp::command_option(dpp::co_user, "user_value", "User which the entry should be set to")
+
                     );
 
 
@@ -140,6 +155,18 @@ int main()
                 );
                 discord_cmd.add_option(
                     dpp::command_option(dpp::co_string, "url", "The URL of the knowledge source", true)
+                );
+            }
+
+            if (cmd->getName() == "setpatreonmessage")
+            {
+                discord_cmd.add_option(
+                    dpp::command_option(dpp::co_string, "message_type", "The Patreon message type", true)
+                        .add_choice(dpp::command_option_choice("FirstTime", "First_Time"))
+                        .add_choice(dpp::command_option_choice("Resubscribe", "Resubscribe"))
+                );
+                discord_cmd.add_option(
+                    dpp::command_option(dpp::co_string, "message", "The message to send", true)
                 );
             }
 
