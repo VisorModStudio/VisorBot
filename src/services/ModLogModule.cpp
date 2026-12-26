@@ -3,7 +3,7 @@
 #include <thread>
 #include "GeminiClient.h"
 #include "Logfetcher.h"
-#include "ScamMessageScan.h"
+#include "scamDetect/NewMsgScamDetection.h"
 
 
 
@@ -467,7 +467,7 @@ void ModLogModule::onMessageCreate(const dpp::message_create_t& event)
     if (!event.msg.attachments.empty())
     {
         image_count = event.msg.attachments.size();
-        scamChannel = scamMessageScan.ScanMessage(bot,msg_id,author_id,channel_id,image_count,timestamp,attachments);
+        scamChannel = newMsgScamDetect.ScanMessage(bot,msg_id,author_id,channel_id,image_count,timestamp,attachments);
     }
 
     message_cache.insert({msg_id, {author_id, msg_content}});
@@ -839,6 +839,10 @@ void ModLogModule::onMessageEdit(const dpp::message_update_t& event)
     dpp::snowflake user_id = event.msg.author.id;
     dpp::snowflake guild_id = event.msg.guild_id;
     dpp::snowflake msg_id = event.msg.id;
+    std::string msg_content = event.msg.content;
+    dpp::snowflake channel_id = event.msg.channel_id;
+    time_t timestamp = event.msg.get_creation_time();
+    std::vector<dpp::attachment> attachments = event.msg.attachments;
 
     std::string link = "https://discord.com/channels/"
             + std::to_string(event.msg.guild_id)
@@ -866,6 +870,51 @@ void ModLogModule::onMessageEdit(const dpp::message_update_t& event)
 
         it->second.second = after_content;
     }
+
+
+    int image_count;
+    dpp::message msg;
+    dpp::embed embed;
+    dpp::snowflake logchannel = db.getColumnFromServerConfig(guild_id, "ModChannelID");
+    std::string scamChannel = "0";
+
+    message_cache.insert({msg_id, {user_id, msg_content}});
+
+    if (!event.msg.attachments.empty())
+    {
+        image_count = event.msg.attachments.size();
+        scamChannel = editMsgScamDetect.ScanMessage(bot,msg_id,user_id,channel_id,image_count,timestamp,attachments);
+    }
+
+    if (scamChannel != "0") {
+        std::string link = "https://discord.com/channels/"
+            + std::to_string(event.msg.guild_id)
+            + "/" + scamChannel
+            + "/" + std::to_string(event.msg.id);
+
+        embed.set_title("Scam Detected!");
+        embed.set_description("By: <@" + user_id.str() + ">\nMessage: " + link);
+        embed.set_color(dpp::colors::red);
+
+        dpp::component button;
+        button.set_type(dpp::cot_button)
+            .set_label("Soft Ban")
+            .set_emoji("🔨")
+            .set_style(dpp::cos_danger)
+            .set_id("softban_button:" + user_id.str());
+
+        dpp::component row;
+        row.set_type(dpp::cot_action_row).add_component(button);
+
+        msg.channel_id = logchannel;
+        msg.content = "@everyone";
+        msg.add_embed(embed);
+        msg.add_component(row);
+        msg.set_allowed_mentions(true, true, true, false, {}, {});
+        bot.message_create(msg);
+    }
+
+
 }
 
 void ModLogModule::onNicknameUpdate(const dpp::user_update_t& event)

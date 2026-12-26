@@ -7,10 +7,11 @@
 #include "AuditLogEvents.h"
 #include "GeminiClient.h"
 #include "KnowledgeCache.h"
-#include "ScamMessageScan.h"
+#include "scamDetect/NewMsgScamDetection.h"
 #include "DB.h"
 #include "ClickHandler.h"
 #include "GameLogHelper.h"
+#include "scamDetect/EditMsgScamDetection.h"
 
 enum class LogType
 {
@@ -35,7 +36,8 @@ class ModLogModule : public EventModule {
     sqlite3* sqlite;
     GeminiClient& gemini;
     KnowledgeCache& knowledgeCache;
-    ScamMessageScan& scamMessageScan;
+    NewMsgScamDetection& newMsgScamDetect;
+    EditMsgScamDetection& editMsgScamDetect;
     DB db;
     ClickHandler clickHandler;
     GameLogHelper gameLogHelper;
@@ -91,11 +93,10 @@ class ModLogModule : public EventModule {
 
     public:
 
-    ModLogModule(BotClient& bot_ref, sqlite3* sqlite_ref, GeminiClient& gemini_ref, KnowledgeCache& knowledgeCache_ref,ScamMessageScan& scamMessageScan_ref)
+    ModLogModule(BotClient& bot_ref, sqlite3* sqlite_ref, GeminiClient& gemini_ref, KnowledgeCache& knowledgeCache_ref,NewMsgScamDetection& scamMessageScan_ref,EditMsgScamDetection& editMsgScamDetect_ref)
         : bot(bot_ref), sqlite(sqlite_ref), gemini(gemini_ref), knowledgeCache(knowledgeCache_ref),
-          scamMessageScan(scamMessageScan_ref), db(sqlite_ref),
-          clickHandler(bot_ref), gameLogHelper(bot_ref)
-    {
+          newMsgScamDetect(scamMessageScan_ref), editMsgScamDetect(editMsgScamDetect_ref), db(sqlite_ref),
+          clickHandler(bot_ref), gameLogHelper(bot_ref) {
     }
 
 

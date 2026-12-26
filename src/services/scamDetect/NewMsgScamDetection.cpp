@@ -1,7 +1,7 @@
-#include "ScamMessageScan.h"
+#include "NewMsgScamDetection.h"
 
 
-std::string ScamMessageScan::ScanMessage(dpp::cluster& bot, dpp::snowflake msgID, dpp::snowflake userID, dpp::snowflake channelID, int imageCount, time_t timestamp, std::vector<dpp::attachment> attachments)
+std::string NewMsgScamDetection::ScanMessage(dpp::cluster& bot, dpp::snowflake msgID, dpp::snowflake userID, dpp::snowflake channelID, int imageCount, time_t timestamp, std::vector<dpp::attachment> attachments)
 {
     dpp::snowflake bot_userID = 1528010936210817135;
     std::vector<ImagePost>& posts = userPosts[userID];
@@ -13,26 +13,28 @@ std::string ScamMessageScan::ScanMessage(dpp::cluster& bot, dpp::snowflake msgID
     {
         return "0";
     }
+
+    // clear posts vector if message was sent over 5 seconds after the one before
     for (int i = posts.size() - 1; i >= 0; i--)
     {
         if (timestamp - posts[i].timestamp > 5)
         {
             posts.erase(posts.begin() + i);
         }
+
     }
+
     std::string scamMsgChannel = "0";
     bool skipCheck = false;
 
     for (const auto& attachment : attachments)
     {
-
-
         if (!attachment.filename.ends_with(".png") && !attachment.filename.ends_with(".jpg") && !attachment.filename.ends_with(".gif"))
         {
             scamMsgChannel = "0";
             skipCheck = true;
             break;
-        };
+        }
     }
 
     if (!skipCheck)
@@ -41,8 +43,6 @@ std::string ScamMessageScan::ScanMessage(dpp::cluster& bot, dpp::snowflake msgID
         {
             if (post.channelID != channelID && post.imageCount == imageCount)
             {
-
-
                 if (post.msgID.str() != blacklistMsgID)
                 {
                     bot.message_delete(msgID, channelID);
@@ -52,23 +52,17 @@ std::string ScamMessageScan::ScanMessage(dpp::cluster& bot, dpp::snowflake msgID
                     bot.message_delete(post.msgID, post.channelID);
                 }
 
-
-
                 if (blacklistUserID != userID.str())
                 {
                     scamMsgChannel = post.channelID.str();
                 }
 
-
                 blacklistUserID = userID.str();
                 blacklistMsgID = msgID.str();
-
 
             }
         }
     }
-
-
 
     ImagePost newPost;
     newPost.msgID = msgID;
@@ -76,7 +70,6 @@ std::string ScamMessageScan::ScanMessage(dpp::cluster& bot, dpp::snowflake msgID
     newPost.imageCount = imageCount;
     newPost.channelID = channelID;
     posts.push_back(newPost);
-
 
 
     return scamMsgChannel;

@@ -13,7 +13,7 @@
 #include "../commands/SetPatreonMessage.h"
 #include "../services/GeminiClient.h"
 #include "../services/KnowledgeCache.h"
-#include "../services/ScamMessageScan.h"
+#include "services/scamDetect/NewMsgScamDetection.h"
 #include "../services/PatreonMessager.h"
 #include "commands/GameLogHelperCommand.h"
 
@@ -29,9 +29,10 @@ int main()
     std::string gemini_key = gemini_key_env ? gemini_key_env : "";
 
     GeminiClient gemini(bot, gemini_key);
-    ScamMessageScan scamMessageScan;
+    NewMsgScamDetection scamMessageScan;
+    EditMsgScamDetection editMsgScamDetection;
 
-    ModLogModule modLog(bot, bot.getDB(), gemini, bot.knowledgeCache, scamMessageScan);
+    ModLogModule modLog(bot, bot.getDB(), gemini, bot.knowledgeCache, scamMessageScan, editMsgScamDetection);
     modLog.registerHandlers();
 
     PatreonMessager patreonMessager(bot, bot.getDB());
@@ -196,6 +197,7 @@ int main()
             {
                 std::cerr << "Failed to reload knowledge sources: unknown error" << std::endl;
             }
+
         }).detach();
     }
 

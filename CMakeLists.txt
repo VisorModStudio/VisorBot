@@ -33,8 +33,8 @@ add_executable(VisorBot src/main.cpp
         src/services/UrlSafety.h
         src/services/Logfetcher.cpp
         src/services/Logfetcher.h
-        src/services/ScamMessageScan.cpp
-        src/services/ScamMessageScan.h
+        src/services/scamDetect/NewMsgScamDetection.cpp
+        src/services/scamDetect/NewMsgScamDetection.h
         src/services/DB.cpp
         src/services/DB.h
         src/services/ClickHandler.cpp
@@ -45,6 +45,9 @@ add_executable(VisorBot src/main.cpp
         src/commands/GameLogHelperCommand.h
         src/services/PatreonMessager.cpp
         src/services/PatreonMessager.h
+        src/services/scamDetect/EditMsgScamDetection.cpp
+        src/services/scamDetect/EditMsgScamDetection.h
+        src/services/scamDetect/ImagePost.h
 )
 
 target_include_directories(VisorBot PRIVATE
