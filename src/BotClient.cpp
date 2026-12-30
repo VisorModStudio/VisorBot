@@ -1,6 +1,7 @@
 #include "../BotClient.h"
 #include <iostream>
 #include <cstdlib>
+#include <stdexcept>
 
 BotClient::BotClient() : dpp::cluster(
     std::getenv("VISORBOT_TOKEN") ? std::getenv("VISORBOT_TOKEN") : "",
@@ -8,25 +9,25 @@ BotClient::BotClient() : dpp::cluster(
 )
 {
 
-    if (sqlite3_open("VisorBot.db", &db) != SQLITE_OK)
+    sqlite3* raw_db = nullptr;
+
+    bool notOk = sqlite3_open("VisorBot.db", &raw_db) != SQLITE_OK;
+
+    db.reset(raw_db);
+    if (notOk)
     {
-        std::cerr << "Can't open database: " << sqlite3_errmsg(db) << std::endl;
+        throw std::runtime_error(
+            db ? sqlite3_errmsg(db.get())
+               : "Could not allocate database handle"
+        );
     }
-    else
-    {
-        std::cout << "Successfully opened database" << std::endl;
-        InitDatabase();
-    }
+
+    std::cout << "Successfully opened database" << std::endl;
+    InitDatabase();
+
 }
 
-BotClient::~BotClient()
-{
-    if (db)
-    {
-        sqlite3_close(db);
-        std::cout << "Successfully closed database" << std::endl;
-    }
-}
+
 
 
 void BotClient::InitDatabase()
@@ -49,7 +50,7 @@ void BotClient::InitDatabase()
                       "PRIMARY KEY (GuildID, UserID));";
 
     char* errMsg = nullptr;
-    if (sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg) != SQLITE_OK) {
+    if (sqlite3_exec(db.get(), sql.c_str(), nullptr, nullptr, &errMsg) != SQLITE_OK) {
         std::cerr << "SQL error: " << errMsg << std::endl;
         sqlite3_free(errMsg);
     }
@@ -69,7 +70,7 @@ void BotClient::addColumnIfNotExists(const std::string& table, const std::string
     std::string sql = "ALTER TABLE " + table + " ADD COLUMN " + column + " " + type + ";";
     char* errMsg = nullptr;
 
-    if (sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg) != SQLITE_OK)
+    if (sqlite3_exec(db.get(), sql.c_str(), nullptr, nullptr, &errMsg) != SQLITE_OK)
     {
         std::string err_str = errMsg ? errMsg : "";
         if (err_str.find("duplicate column name") == std::string::npos)

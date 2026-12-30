@@ -15,7 +15,16 @@ GeminiClient::GeminiClient(dpp::cluster& bot, std::string api_key)
 void GeminiClient::generate_text(const std::string& prompt, std::function<void(std::string)> callback) {
 
     std::string url = "https://api.groq.com/openai/v1/chat/completions";
-    std::string model = std::getenv("AI_MODEL");
+
+    const char* model_env = std::getenv("AI_MODEL");
+
+    if (!model_env || !*model_env)
+    {
+        std::cerr << "AI_MODEL not set\n";
+        return;
+    }
+
+    std::string model = model_env;
 
     json body = {
         {"model", model},
